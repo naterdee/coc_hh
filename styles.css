@@ -994,12 +994,17 @@ small {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
     height: auto;
-    padding: 8px;
+    padding: 4px 6px;
     overflow: visible;
     border-right: 0;
     border-bottom: 1px solid var(--line);
+  }
+
+  .sidebar.collapsed {
+    padding-right: 6px;
+    padding-left: 6px;
   }
 
   .sidebar-head {
@@ -1044,9 +1049,9 @@ small {
 
   .sidebar-nav {
     display: flex;
-    flex: 1 1 auto;
-    justify-content: flex-end;
-    gap: 4px;
+    flex: 0 1 auto;
+    justify-content: flex-start;
+    gap: 3px;
     min-width: 0;
     margin: 0;
     overflow-x: auto;
