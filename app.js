@@ -1004,7 +1004,7 @@
     }
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
-    const narrowScreen = window.matchMedia('(max-width: 760px)');
+    const narrowScreen = window.matchMedia('(max-width: 760px), (orientation: portrait)');
     setSidebarCollapsed(false);
     narrowScreen.addEventListener('change', (event) => {
       if (event.matches) setSidebarCollapsed(false);

@@ -981,7 +981,7 @@ small {
   }
 }
 
-@media (max-width: 760px), (orientation: portrait) and (max-width: 900px) {
+@media (max-width: 760px), (orientation: portrait) {
   .app-shell,
   .app-shell.sidebar-collapsed {
     grid-template-columns: minmax(0, 1fr);
@@ -997,7 +997,7 @@ small {
     flex-direction: row;
     align-items: center;
     gap: 4px;
-    height: auto;
+    height: max-content;
     width: auto;
     max-width: 100%;
     margin: 4px 6px;
