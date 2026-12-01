@@ -51,7 +51,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 28px;
-  height: 100vh;
+  height: min(100vh, 900px);
   padding: 24px 16px;
   overflow-y: auto;
   background: var(--card);
@@ -981,7 +981,7 @@ small {
   }
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px), (orientation: portrait) and (max-width: 900px) {
   .app-shell,
   .app-shell.sidebar-collapsed {
     grid-template-columns: minmax(0, 1fr);
@@ -996,15 +996,18 @@ small {
     align-items: center;
     gap: 4px;
     height: auto;
-    padding: 4px 6px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 4px 6px;
+    padding: 2px 4px;
     overflow: visible;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
+    border: 1px solid var(--line);
+    border-radius: 10px;
   }
 
   .sidebar.collapsed {
-    padding-right: 6px;
-    padding-left: 6px;
+    padding-right: 4px;
+    padding-left: 4px;
   }
 
   .sidebar-head {
