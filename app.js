@@ -1005,9 +1005,12 @@
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
     const narrowScreen = window.matchMedia('(max-width: 760px)');
-    setSidebarCollapsed(narrowScreen.matches);
-    narrowScreen.addEventListener('change', (event) => setSidebarCollapsed(event.matches));
+    setSidebarCollapsed(false);
+    narrowScreen.addEventListener('change', (event) => {
+      if (event.matches) setSidebarCollapsed(false);
+    });
     $('sidebarToggleBtn').addEventListener('click', () => {
+      if (narrowScreen.matches) return;
       setSidebarCollapsed(!$('sidebar').classList.contains('collapsed'));
     });
 
