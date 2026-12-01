@@ -11,11 +11,10 @@
   let sb = null;
   let people = [];
   let meetings = [];
-  let meetingLogs = [];
+  let meetingOccurrenceNotes = [];
   let meetingCancellations = [];
   let calendarReady = false;
   let editingId = null;
-  let editingMeetingLogId = null;
   let occurrenceMeeting = null;
   let occurrenceDate = null;
   let userEmail = '';
@@ -65,12 +64,14 @@
     userEmail = session.user.email || '';
     $('loginView').hidden = true;
     $('appView').hidden = false;
+    setMainView('home');
     $('whoami').textContent = 'Signed in as ' + userEmail;
     await loadPeople();
   }
 
   // ---------- Calendar dates ----------
   const DAY_INDEX = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+  const WEEKDAY_BY_UTC_INDEX = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
   function dateFromString(value) {
     const [year, month, day] = value.split('-').map(Number);
@@ -94,10 +95,18 @@
     return dateToString(date);
   }
 
+  function weekdayForDate(value) {
+    return WEEKDAY_BY_UTC_INDEX[dateFromString(value).getUTCDay()] || '';
+  }
+
   function occurrencesInWeek(meeting, start) {
     const results = [];
     for (let offset = 0; offset < 7; offset++) {
       const date = addDays(start, offset);
+      if (meeting.frequency === 'One-time') {
+        if (date === meeting.start_date) results.push(date);
+        continue;
+      }
       if (date < meeting.start_date) continue;
       const dayIndex = (dateFromString(date).getUTCDay() + 6) % 7;
       if (dayIndex !== DAY_INDEX[meeting.meeting_day]) continue;
@@ -137,16 +146,23 @@
 
   function meetingStatus(p) {
     const count = getPersonMeetings(p.id).length;
-    return count ? `${count} recurring ${count === 1 ? 'meeting' : 'meetings'}` : '';
+    return count ? `${count} ${count === 1 ? 'meeting' : 'meetings'}` : '';
   }
 
   function meetingDescription(meeting) {
     return [
       meeting.title,
-      meeting.meeting_day,
+      meeting.frequency === 'One-time' ? fmtDate(meeting.start_date) : meeting.meeting_day,
       fmtTime(meeting.meeting_time),
       meeting.frequency
     ].filter(Boolean).join(' · ');
+  }
+
+  function meetingScheduleLabel(meeting) {
+    if (meeting.frequency === 'One-time') {
+      return `One-time · ${fmtDate(meeting.start_date)} · ${fmtTime(meeting.meeting_time)}`;
+    }
+    return `${meeting.meeting_day} · ${fmtTime(meeting.meeting_time)} · ${meeting.frequency}`;
   }
 
   function personName(personId) {
@@ -156,6 +172,11 @@
   function isCancelled(meetingId, date) {
     return meetingCancellations.some((item) =>
       item.meeting_id === meetingId && item.occurrence_date === date);
+  }
+
+  function getOccurrenceNote(meetingId, date) {
+    return meetingOccurrenceNotes.find((note) =>
+      note.meeting_id === meetingId && note.occurrence_date === date);
   }
 
   // ---------- Tags ----------
@@ -193,13 +214,13 @@
   }
 
   async function loadPeople() {
-    const [pr, lr, mr, mlr, mcr, mar] = await Promise.all([
+    const [pr, lr, mr, mnr, mcr, mar] = await Promise.all([
       sb.from('people').select('*').order('name'),
       sb.from('person_logs').select('*')
         .order('note_date', { ascending: false }).order('created_at', { ascending: false }),
       sb.from('person_meetings').select('*').order('meeting_time'),
-      sb.from('meeting_logs').select('*')
-        .order('occurrence_date', { ascending: false }).order('created_at', { ascending: false }),
+      sb.from('meeting_occurrence_notes').select('*')
+        .order('occurrence_date', { ascending: false }),
       sb.from('meeting_cancellations').select('*'),
       sb.from('meeting_attendees').select('*')
     ]);
@@ -212,13 +233,13 @@
     } else {
       lr.data.forEach((l) => { (logs[l.person_id] = logs[l.person_id] || []).push(l); });
     }
-    calendarReady = !mr.error && !mlr.error && !mcr.error && !mar.error;
+    calendarReady = !mr.error && !mnr.error && !mcr.error && !mar.error;
     if (!calendarReady) {
-      const error = mr.error || mlr.error || mcr.error || mar.error;
+      const error = mr.error || mnr.error || mcr.error || mar.error;
       banner('Calendar is not ready: ' + error.message +
-        ' Run migration_calendar.sql and migration_meeting_attendees.sql in the Supabase SQL Editor, then reload.', 'err');
+        ' Run the calendar, attendee, one-time meeting, and occurrence note migrations in the Supabase SQL Editor, then reload.', 'err');
       meetings = [];
-      meetingLogs = [];
+      meetingOccurrenceNotes = [];
       meetingCancellations = [];
     } else {
       const attendeeIdsByMeeting = {};
@@ -230,11 +251,12 @@
         attendee_ids: attendeeIdsByMeeting[meeting.id] || [meeting.person_id],
         meeting_time: String(meeting.meeting_time).slice(0, 5)
       }));
-      meetingLogs = mlr.data;
+      meetingOccurrenceNotes = mnr.data;
       meetingCancellations = mcr.data;
     }
     render();
     renderCalendar();
+    if (editingId) renderPersonMeetingNotes(editingId);
   }
 
   async function syncLogs(personId) {
@@ -313,12 +335,12 @@
     people.forEach((p) => (logs[p.id] || []).forEach((l) => {
       lines.push([csvQ(p.name), csvQ(l.note_date), csvQ(l.body), ''].join(','));
     }));
-    meetingLogs.forEach((log) => {
-      const meeting = meetings.find((item) => item.id === log.meeting_id);
+    meetingOccurrenceNotes.forEach((note) => {
+      const meeting = meetings.find((item) => item.id === note.meeting_id);
       if (meeting) lines.push([
         csvQ(meetingPeopleLabel(meeting)),
-        csvQ(log.occurrence_date),
-        csvQ(log.body),
+        csvQ(note.occurrence_date),
+        csvQ(note.body),
         csvQ(meeting.title || meetingDescription(meeting))
       ].join(','));
     });
@@ -434,8 +456,8 @@
     const prev = sel.value;
     const tags = allTags();
     sel.innerHTML = '<option value="">All people</option>' +
-      '<option value="meeting">Has recurring meeting</option>' +
-      '<option value="nomeeting">No recurring meeting</option>' +
+      '<option value="meeting">Has a meeting</option>' +
+      '<option value="nomeeting">No meetings</option>' +
       (tags.length ? '<optgroup label="Tags">' + tags.map((t) => `<option value="tag:${esc(t)}">${esc(t)}</option>`).join('') + '</optgroup>' : '');
     sel.value = [...sel.options].some((o) => o.value === prev) ? prev : '';
     $('tagSuggestions').innerHTML = tags.map((t) => `<option value="${esc(t)}">`).join('');
@@ -485,7 +507,7 @@
   function renderCalendar() {
     if (!calendarReady) {
       $('weekSchedule').innerHTML = '<div class="empty">Run the calendar migration to enable the schedule.</div>';
-      $('meetingLogDetails').innerHTML = '<div class="empty">Run the calendar migration to enable meeting logs.</div>';
+      $('meetingNoteDetails').innerHTML = '<div class="empty">Run the calendar migrations to enable meeting notes.</div>';
       return;
     }
 
@@ -501,16 +523,14 @@
       return `<section class="calendar-day">
         <h2>${esc(dayName)} <span>${esc(fmtDate(date))}</span></h2>
         ${activeMeetings.length ? activeMeetings.map((meeting) => {
-          const entryCount = meetingLogs.filter((log) =>
-            log.meeting_id === meeting.id && log.occurrence_date === date).length;
+          const hasNote = meetingOccurrenceNotes.some((note) =>
+            note.meeting_id === meeting.id && note.occurrence_date === date && note.body.trim());
           return `<article class="calendar-event">
             <button type="button" class="calendar-event-open" data-meeting-id="${esc(meeting.id)}" data-date="${date}">
               <strong>${esc(fmtTime(meeting.meeting_time))}</strong>
-              <span>${esc(meetingPeopleLabel(meeting))}${meeting.title ? ` · ${esc(meeting.title)}` : ''}</span>
-              <small>${entryCount ? `${entryCount} ${entryCount === 1 ? 'log' : 'logs'}` : 'No logs yet'}</small>
+              <span>${esc(meeting.title || 'Meeting')}</span>
             </button>
-            <button type="button" class="calendar-edit" data-action="edit-meeting" data-meeting-id="${esc(meeting.id)}">Edit meeting</button>
-            <button type="button" class="calendar-cancel" data-action="cancel" data-meeting-id="${esc(meeting.id)}" data-date="${date}" aria-label="Cancel this meeting">Cancel date</button>
+            <input type="checkbox" class="calendar-note-checkbox" disabled${hasNote ? ' checked' : ''} aria-label="${hasNote ? 'Meeting has a note' : 'Meeting has no note'}">
           </article>`;
         }).join('') : '<p class="empty-day">No meetings</p>'}
       </section>`;
@@ -527,7 +547,9 @@
           const meeting = meetings.find((candidate) => candidate.id === item.meeting_id);
           if (!meeting) return '';
           return `<div class="cancelled-event">
-            <span>${esc(fmtDate(item.occurrence_date))} · ${esc(meetingPeopleLabel(meeting))} · ${esc(fmtTime(meeting.meeting_time))}${meeting.title ? ` · ${esc(meeting.title)}` : ''}</span>
+            <button type="button" class="cancelled-event-open" data-action="view-occurrence" data-meeting-id="${esc(meeting.id)}" data-date="${esc(item.occurrence_date)}">
+              ${esc(fmtDate(item.occurrence_date))} · ${esc(meeting.title || 'Meeting')} · ${esc(fmtTime(meeting.meeting_time))}
+            </button>
             <div class="cancelled-event-actions">
               <button type="button" data-action="edit-meeting" data-meeting-id="${esc(meeting.id)}">Edit meeting</button>
               <button type="button" data-action="restore" data-meeting-id="${esc(meeting.id)}" data-date="${esc(item.occurrence_date)}">Restore</button>
@@ -537,27 +559,25 @@
       </section>`);
     }
 
-    const orderedLogs = [...meetingLogs].sort((a, b) =>
-      b.occurrence_date.localeCompare(a.occurrence_date) ||
-      b.created_at.localeCompare(a.created_at));
-    $('meetingLogDetails').innerHTML = orderedLogs.length
-      ? `<div class="grid">${orderedLogs.map((log) => {
-        const meeting = meetings.find((candidate) => candidate.id === log.meeting_id);
+    const orderedNotes = [...meetingOccurrenceNotes].sort((a, b) =>
+      b.occurrence_date.localeCompare(a.occurrence_date));
+    $('meetingNoteDetails').innerHTML = orderedNotes.length
+      ? `<div class="grid">${orderedNotes.map((note) => {
+        const meeting = meetings.find((candidate) => candidate.id === note.meeting_id);
         if (!meeting) return '';
-        return `<article class="card meeting-log-card">
+        return `<article class="card meeting-note-card">
           <div class="row1">
-            <strong>${esc(meetingPeopleLabel(meeting))}${meeting.title ? ` · ${esc(meeting.title)}` : ''}</strong>
-            <span class="badge">${esc(fmtDate(log.occurrence_date))}</span>
+            <strong>${esc(meeting.title || 'Meeting')}</strong>
+            <span class="badge">${esc(fmtDate(note.occurrence_date))}</span>
           </div>
-          <p class="meeting-log-body">${esc(log.body)}</p>
+          <p class="meeting-note-body">${esc(note.body)}</p>
+          <small>Meeting with ${esc(meetingPeopleLabel(meeting))}</small>
           <div class="meeting-actions">
-            <button type="button" data-action="open-log" data-meeting-id="${esc(meeting.id)}" data-date="${esc(log.occurrence_date)}">View meeting</button>
-            <button type="button" data-action="edit-log" data-log-id="${esc(log.id)}">Edit log</button>
-            <button type="button" data-action="edit-meeting" data-meeting-id="${esc(meeting.id)}">Edit meeting</button>
+            <button type="button" data-action="view-occurrence" data-meeting-id="${esc(meeting.id)}" data-date="${esc(note.occurrence_date)}">View meeting</button>
           </div>
         </article>`;
       }).join('')}</div>`
-      : '<div class="empty">No meeting logs yet. Open a meeting in the weekly schedule to add one.</div>';
+      : '<div class="empty">No meeting notes yet. Open a meeting in the weekly schedule to add one.</div>';
   }
 
   function setCalendarView(view) {
@@ -565,7 +585,7 @@
     const isWeek = view === 'week';
     $('weekSchedule').hidden = !isWeek;
     $('weekControls').hidden = !isWeek;
-    $('meetingLogDetails').hidden = isWeek;
+    $('meetingNoteDetails').hidden = isWeek;
     $('weekViewBtn').classList.toggle('primary', isWeek);
     $('detailsViewBtn').classList.toggle('primary', !isWeek);
     $('weekViewBtn').setAttribute('aria-current', isWeek ? 'page' : 'false');
@@ -573,25 +593,70 @@
   }
 
   function setMainView(view) {
-    const peopleSelected = view === 'people';
-    $('peopleView').hidden = !peopleSelected;
-    $('calendarView').hidden = peopleSelected;
-    $('peopleControls').hidden = !peopleSelected;
-    $('peopleViewBtn').classList.toggle('primary', peopleSelected);
-    $('calendarViewBtn').classList.toggle('primary', !peopleSelected);
-    $('peopleViewBtn').setAttribute('aria-current', peopleSelected ? 'page' : 'false');
-    $('calendarViewBtn').setAttribute('aria-current', peopleSelected ? 'false' : 'page');
+    const views = ['home', 'people', 'calendar', 'progress'];
+    const titles = { home: 'Welcome', people: 'People', calendar: 'Calendar', progress: 'Progress' };
+    views.forEach((name) => {
+      const selected = name === view;
+      $(`${name}View`).hidden = !selected;
+      $(`${name}ViewBtn`).classList.toggle('active', selected);
+      $(`${name}ViewBtn`).setAttribute('aria-current', selected ? 'page' : 'false');
+    });
+    $('pageTitle').textContent = titles[view];
+    $('peopleControls').hidden = view !== 'people';
+  }
+
+  function setSidebarCollapsed(collapsed) {
+    $('sidebar').classList.toggle('collapsed', collapsed);
+    $('appView').classList.toggle('sidebar-collapsed', collapsed);
+    const toggle = $('sidebarToggleBtn');
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.setAttribute('aria-label', collapsed ? 'Expand sidebar' : 'Collapse sidebar');
+    toggle.title = collapsed ? 'Expand sidebar' : 'Collapse sidebar';
   }
 
   function renderPersonMeetings(personId) {
     const personMeetings = getPersonMeetings(personId);
     $('personMeetings').innerHTML = personMeetings.length
       ? `<div class="grid">${personMeetings.map((meeting) => `<div class="person-meeting">
-          <div><strong>${esc(meeting.title || 'Recurring meeting')}</strong>
-            <small>With ${esc(meetingPeopleLabel(meeting))} · ${esc(meeting.meeting_day)} · ${esc(fmtTime(meeting.meeting_time))} · ${esc(meeting.frequency)}</small></div>
+          <div><strong>${esc(meeting.title || (meeting.frequency === 'One-time' ? 'One-time meeting' : 'Recurring meeting'))}</strong>
+            <small>With ${esc(meetingPeopleLabel(meeting))} · ${esc(meetingScheduleLabel(meeting))}</small></div>
           <button type="button" data-action="edit-meeting" data-meeting-id="${esc(meeting.id)}">Edit</button>
         </div>`).join('')}</div>`
-      : '<p class="nolog">No recurring meetings added.</p>';
+      : '<p class="nolog">No meetings added.</p>';
+  }
+
+  function renderPersonMeetingNotes(personId) {
+    const notes = meetingOccurrenceNotes
+      .filter((note) => {
+        const meeting = meetings.find((item) => item.id === note.meeting_id);
+        return meeting && meetingAttendeeIds(meeting).includes(personId);
+      })
+      .sort((a, b) => b.occurrence_date.localeCompare(a.occurrence_date));
+    $('meetingNoteList').innerHTML = notes.length
+      ? `<div class="meeting-note-list">${notes.map((note) => {
+        const meeting = meetings.find((item) => item.id === note.meeting_id);
+        if (!meeting) return '';
+        return `<article class="meeting-note-item">
+          <div class="meeting-note-heading">
+            <strong>${esc(meeting.title || 'Meeting')}</strong>
+            <small>${esc(fmtDate(note.occurrence_date))}</small>
+          </div>
+          <p class="meeting-note-body">${esc(note.body)}</p>
+          <button type="button" data-action="view-occurrence" data-meeting-id="${esc(meeting.id)}" data-date="${esc(note.occurrence_date)}">Edit meeting note</button>
+        </article>`;
+      }).join('')}</div>`
+      : '<p class="nolog">No meeting notes yet.</p>';
+  }
+
+  function updateMeetingTypeFields() {
+    const form = $('meetingForm');
+    const isOneTime = form.elements.frequency.value === 'One-time';
+    $('meetingDayField').hidden = isOneTime;
+    $('meetingDay').required = !isOneTime;
+    $('meetingDayTimeFields').classList.toggle('one-time', isOneTime);
+    $('meetingDateLabel').textContent = isOneTime ? 'Date' : 'Starts on';
+    $('meetingDlgTitle').textContent =
+      `${form.elements.id.value ? 'Edit' : 'Add'}${isOneTime ? ' one-time' : ''} meeting`;
   }
 
   function openMeeting(meetingId, personId) {
@@ -612,8 +677,8 @@
     form.elements.meeting_time.value = meeting ? meeting.meeting_time : '';
     form.elements.frequency.value = meeting ? meeting.frequency : 'Weekly';
     form.elements.start_date.value = meeting ? meeting.start_date : todayStr();
-    $('meetingDlgTitle').textContent = meeting ? 'Edit recurring meeting' : 'Add recurring meeting';
     $('deleteMeetingBtn').hidden = !meeting;
+    updateMeetingTypeFields();
     $('meetingDlg').showModal();
   }
 
@@ -623,87 +688,13 @@
     occurrenceMeeting = meeting;
     occurrenceDate = date;
     $('occurrenceTitle').textContent =
-      `${meetingPeopleLabel(meeting)}${meeting.title ? ` · ${meeting.title}` : ''} — ${fmtDate(date)}`;
-    renderOccurrenceLogs();
-    $('occurrenceForm').elements.body.value = '';
+      `${meeting.title || 'Meeting'} — ${fmtDate(date)}`;
+    $('occurrenceAttendees').textContent = meetingPeopleLabel(meeting);
+    $('occurrenceForm').elements.body.value = getOccurrenceNote(meeting.id, date)?.body || '';
+    const cancelled = isCancelled(meeting.id, date);
+    $('cancelOccurrenceDateBtn').hidden = cancelled;
+    $('restoreOccurrenceDateBtn').hidden = !cancelled;
     $('occurrenceDlg').showModal();
-  }
-
-  function renderOccurrenceLogs() {
-    const entries = meetingLogs
-      .filter((log) => log.meeting_id === occurrenceMeeting.id && log.occurrence_date === occurrenceDate)
-      .sort((a, b) => a.created_at.localeCompare(b.created_at));
-    $('occurrenceLogs').innerHTML = entries.length
-      ? `<div class="occurrence-log-list">${entries.map((log) => `<article class="logentry">
-          <div class="logentry-top">
-            <small>${esc(new Date(log.created_at).toLocaleString())}</small>
-            <button type="button" data-action="edit-log" data-log-id="${esc(log.id)}">Edit</button>
-          </div>
-          <div class="meeting-log-body">${esc(log.body)}</div>
-        </article>`).join('')}</div>`
-      : '<p class="nolog">No logs for this meeting yet.</p>';
-  }
-
-  function openMeetingLogEditor(logId) {
-    const log = meetingLogs.find((entry) => entry.id === logId);
-    if (!log) {
-      banner('Could not find that meeting log.', 'err');
-      return;
-    }
-    editingMeetingLogId = log.id;
-    $('meetingLogEditForm').elements.body.value = log.body;
-    $('meetingLogEditDlg').showModal();
-  }
-
-  function refreshMeetingLogViews(log) {
-    renderCalendar();
-    if (occurrenceMeeting?.id === log.meeting_id && occurrenceDate === log.occurrence_date) {
-      renderOccurrenceLogs();
-    }
-  }
-
-  async function submitMeetingLogEdit(e) {
-    e.preventDefault();
-    const log = meetingLogs.find((entry) => entry.id === editingMeetingLogId);
-    if (!log) {
-      banner('Could not find that meeting log.', 'err');
-      return;
-    }
-    const body = $('meetingLogEditForm').elements.body.value.trim();
-    if (!body) return;
-    const button = $('saveMeetingLogBtn');
-    button.disabled = true;
-    try {
-      const { data, error } = await sb.from('meeting_logs')
-        .update({ body }).eq('id', log.id).select().single();
-      if (error) throw error;
-      meetingLogs = meetingLogs.map((entry) => entry.id === log.id ? data : entry);
-      $('meetingLogEditDlg').close();
-      refreshMeetingLogViews(data);
-      banner('Meeting log updated.', 'ok');
-    } catch (error) {
-      banner('Could not update meeting log: ' + (error.message || error), 'err');
-    } finally {
-      button.disabled = false;
-    }
-  }
-
-  async function deleteMeetingLog() {
-    const log = meetingLogs.find((entry) => entry.id === editingMeetingLogId);
-    if (!log) {
-      banner('Could not find that meeting log.', 'err');
-      return;
-    }
-    if (!confirm('Delete this meeting log? This cannot be undone.')) return;
-    const { error } = await sb.from('meeting_logs').delete().eq('id', log.id);
-    if (error) {
-      banner('Could not delete meeting log: ' + error.message, 'err');
-      return;
-    }
-    meetingLogs = meetingLogs.filter((entry) => entry.id !== log.id);
-    $('meetingLogEditDlg').close();
-    refreshMeetingLogViews(log);
-    banner('Meeting log deleted.', 'ok');
   }
 
   async function submitMeeting(e) {
@@ -718,7 +709,9 @@
     const payload = {
       person_id: attendeeIds[0],
       title: form.elements.title.value.trim(),
-      meeting_day: form.elements.meeting_day.value,
+      meeting_day: form.elements.frequency.value === 'One-time'
+        ? weekdayForDate(form.elements.start_date.value)
+        : form.elements.meeting_day.value,
       meeting_time: form.elements.meeting_time.value,
       frequency: form.elements.frequency.value,
       start_date: form.elements.start_date.value
@@ -763,18 +756,27 @@
     }
   }
 
-  async function deleteMeeting() {
-    const id = $('meetingForm').elements.id.value;
+  async function deleteMeetingById(id, dialogId) {
     const meeting = meetings.find((item) => item.id === id);
-    if (!meeting || !confirm('Delete this recurring meeting and its meeting logs?')) return;
+    if (!meeting || !confirm('Delete this meeting and all of its notes?')) return;
     const { error } = await sb.from('person_meetings').delete().eq('id', id);
     if (error) {
       banner('Could not delete meeting: ' + error.message, 'err');
       return;
     }
-    $('meetingDlg').close();
+    $(dialogId).close();
     await loadPeople();
     if (editingId) renderPersonMeetings(editingId);
+  }
+
+  async function deleteMeeting() {
+    await deleteMeetingById($('meetingForm').elements.id.value, 'meetingDlg');
+  }
+
+  async function deleteOccurrenceMeeting() {
+    if (occurrenceMeeting) {
+      await deleteMeetingById(occurrenceMeeting.id, 'occurrenceDlg');
+    }
   }
 
   async function submitOccurrence(e) {
@@ -782,37 +784,56 @@
     if (!occurrenceMeeting || !occurrenceDate) return;
     const form = e.target;
     const body = form.elements.body.value.trim();
-    if (!body) return;
     const button = $('saveOccurrenceBtn');
     button.disabled = true;
     try {
-      const { data, error } = await sb.from('meeting_logs').insert({
-        meeting_id: occurrenceMeeting.id,
-        occurrence_date: occurrenceDate,
-        body
-      }).select().single();
-      if (error) throw error;
-      meetingLogs.unshift(data);
-      form.elements.body.value = '';
+      const currentNote = getOccurrenceNote(occurrenceMeeting.id, occurrenceDate);
+      if (body) {
+        const { data, error } = await sb.from('meeting_occurrence_notes')
+          .upsert({
+            meeting_id: occurrenceMeeting.id,
+            occurrence_date: occurrenceDate,
+            body
+          }, { onConflict: 'meeting_id,occurrence_date' })
+          .select().single();
+        if (error) throw error;
+        meetingOccurrenceNotes = [
+          ...meetingOccurrenceNotes.filter((note) =>
+            note.meeting_id !== data.meeting_id || note.occurrence_date !== data.occurrence_date),
+          data
+        ];
+        banner('Meeting note saved.', 'ok');
+      } else if (currentNote) {
+        const { error } = await sb.from('meeting_occurrence_notes').delete()
+          .eq('meeting_id', occurrenceMeeting.id).eq('occurrence_date', occurrenceDate);
+        if (error) throw error;
+        meetingOccurrenceNotes = meetingOccurrenceNotes.filter((note) =>
+          note.meeting_id !== occurrenceMeeting.id || note.occurrence_date !== occurrenceDate);
+        banner('Meeting note cleared.', 'ok');
+      } else {
+        banner('Enter a note before saving.', 'err');
+        return;
+      }
       renderCalendar();
-      renderOccurrenceLogs();
-      banner('Meeting log added.', 'ok');
+      if (editingId) renderPersonMeetingNotes(editingId);
+      $('occurrenceDlg').close();
     } catch (error) {
-      banner('Could not add meeting log: ' + (error.message || error), 'err');
+      banner('Could not save meeting note: ' + (error.message || error), 'err');
     } finally {
       button.disabled = false;
     }
   }
 
   async function cancelOccurrence(meetingId, date) {
-    if (!confirm(`Remove the ${fmtDate(date)} meeting from the schedule?`)) return;
+    if (!confirm(`Remove the ${fmtDate(date)} meeting from the schedule?`)) return false;
     const { error } = await sb.from('meeting_cancellations')
       .insert({ meeting_id: meetingId, occurrence_date: date });
     if (error) {
       banner('Could not cancel meeting: ' + error.message, 'err');
-      return;
+      return false;
     }
     await loadPeople();
+    return true;
   }
 
   async function restoreOccurrence(meetingId, date) {
@@ -820,9 +841,10 @@
       .delete().eq('meeting_id', meetingId).eq('occurrence_date', date);
     if (error) {
       banner('Could not restore meeting: ' + error.message, 'err');
-      return;
+      return false;
     }
     await loadPeople();
+    return true;
   }
 
   // ---------- Person dialog ----------
@@ -844,6 +866,7 @@
     $('tagInput').value = '';
     renderTagChips();
     renderPersonMeetings(p ? p.id : '');
+    renderPersonMeetingNotes(p ? p.id : '');
     $('addPersonMeetingBtn').disabled = !p;
     draftLogs = (p ? (logs[p.id] || []) : []).map((l) => ({ key: ++keySeq, id: l.id, note_date: l.note_date, body: l.body }));
     renderDraftLogs();
@@ -981,12 +1004,21 @@
     }
     sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
+    const narrowScreen = window.matchMedia('(max-width: 760px)');
+    setSidebarCollapsed(narrowScreen.matches);
+    narrowScreen.addEventListener('change', (event) => setSidebarCollapsed(event.matches));
+    $('sidebarToggleBtn').addEventListener('click', () => {
+      setSidebarCollapsed(!$('sidebar').classList.contains('collapsed'));
+    });
+
     $('loginForm').addEventListener('submit', login);
+    $('homeViewBtn').addEventListener('click', () => setMainView('home'));
     $('peopleViewBtn').addEventListener('click', () => setMainView('people'));
     $('calendarViewBtn').addEventListener('click', () => {
       setMainView('calendar');
       renderCalendar();
     });
+    $('progressViewBtn').addEventListener('click', () => setMainView('progress'));
     $('weekViewBtn').addEventListener('click', () => setCalendarView('week'));
     $('detailsViewBtn').addEventListener('click', () => setCalendarView('details'));
     $('prevWeekBtn').addEventListener('click', () => {
@@ -1007,7 +1039,7 @@
     $('addBtn').addEventListener('click', () => openPerson(null));
     $('addMeetingBtn').addEventListener('click', () => {
       if (!people.length) {
-        banner('Add a person before creating a recurring meeting.', 'err');
+        banner('Add a person before creating a meeting.', 'err');
         return;
       }
       openMeeting(null, '');
@@ -1027,10 +1059,30 @@
     $('cancelBtn').addEventListener('click', () => $('personDlg').close());
     $('deleteBtn').addEventListener('click', deletePerson);
     $('meetingForm').addEventListener('submit', submitMeeting);
+    $('meetingForm').elements.frequency.addEventListener('change', updateMeetingTypeFields);
     $('cancelMeetingBtn').addEventListener('click', () => $('meetingDlg').close());
     $('deleteMeetingBtn').addEventListener('click', deleteMeeting);
     $('occurrenceForm').addEventListener('submit', submitOccurrence);
     $('cancelOccurrenceBtn').addEventListener('click', () => $('occurrenceDlg').close());
+    $('deleteOccurrenceMeetingBtn').addEventListener('click', deleteOccurrenceMeeting);
+    $('editOccurrenceMeetingBtn').addEventListener('click', () => {
+      if (!occurrenceMeeting) return;
+      const meetingId = occurrenceMeeting.id;
+      $('occurrenceDlg').close();
+      openMeeting(meetingId);
+    });
+    $('cancelOccurrenceDateBtn').addEventListener('click', async () => {
+      if (occurrenceMeeting && occurrenceDate &&
+          await cancelOccurrence(occurrenceMeeting.id, occurrenceDate)) {
+        $('occurrenceDlg').close();
+      }
+    });
+    $('restoreOccurrenceDateBtn').addEventListener('click', async () => {
+      if (occurrenceMeeting && occurrenceDate &&
+          await restoreOccurrence(occurrenceMeeting.id, occurrenceDate)) {
+        $('occurrenceDlg').close();
+      }
+    });
     $('weekSchedule').addEventListener('click', (e) => {
       const action = e.target.closest('[data-action]');
       if (action) {
@@ -1038,25 +1090,20 @@
         if (action.dataset.action === 'cancel') cancelOccurrence(meetingId, date);
         else if (action.dataset.action === 'restore') restoreOccurrence(meetingId, date);
         else if (action.dataset.action === 'edit-meeting') openMeeting(meetingId);
+        else if (action.dataset.action === 'view-occurrence') openOccurrence(meetingId, date);
         return;
       }
       const button = e.target.closest('.calendar-event-open');
       if (button) openOccurrence(button.dataset.meetingId, button.dataset.date);
     });
-    $('meetingLogDetails').addEventListener('click', (e) => {
-      const button = e.target.closest('[data-action]');
-      if (!button) return;
-      if (button.dataset.action === 'open-log') openOccurrence(button.dataset.meetingId, button.dataset.date);
-      else if (button.dataset.action === 'edit-log') openMeetingLogEditor(button.dataset.logId);
-      else if (button.dataset.action === 'edit-meeting') openMeeting(button.dataset.meetingId);
+    $('meetingNoteDetails').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-action="view-occurrence"]');
+      if (button) openOccurrence(button.dataset.meetingId, button.dataset.date);
     });
-    $('occurrenceLogs').addEventListener('click', (e) => {
-      const button = e.target.closest('[data-action="edit-log"]');
-      if (button) openMeetingLogEditor(button.dataset.logId);
+    $('meetingNoteList').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-action="view-occurrence"]');
+      if (button) openOccurrence(button.dataset.meetingId, button.dataset.date);
     });
-    $('meetingLogEditForm').addEventListener('submit', submitMeetingLogEdit);
-    $('deleteMeetingLogBtn').addEventListener('click', deleteMeetingLog);
-    $('cancelMeetingLogEditBtn').addEventListener('click', () => $('meetingLogEditDlg').close());
 
     // tags
     const tagInput = $('tagInput');
@@ -1091,7 +1138,7 @@
     $('pwBtn').addEventListener('click', changePassword);
     $('signOutBtn').addEventListener('click', async () => { $('menuDlg').close(); await sb.auth.signOut(); });
 
-    setMainView('people');
+    setMainView('home');
     setCalendarView('week');
 
     sb.auth.onAuthStateChange((event, session) => {

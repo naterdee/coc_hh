@@ -25,49 +25,90 @@
 </section>
 
 <!-- App -->
-<div id="appView" hidden>
-  <header>
-    <div class="bar">
-      <h1>Project Hammerhead</h1>
-      <nav class="view-nav" aria-label="Main views">
-        <button type="button" class="primary" id="peopleViewBtn" aria-current="page">People</button>
-        <button type="button" id="calendarViewBtn">Calendar</button>
-      </nav>
-      <div id="peopleControls" class="toolbar-group">
-        <input type="search" id="search" placeholder="Search names, tags, notes, logs…">
-        <select id="filterBy" aria-label="Filter"></select>
-        <select id="sortBy" aria-label="Sort">
-          <option value="name">Sort: Name</option>
-          <option value="updated">Sort: Recently updated</option>
-        </select>
-        <button type="button" class="primary" id="addBtn">+ Add person</button>
+<div id="appView" class="app-shell" hidden>
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <div class="sidebar-brand">
+        <img class="sidebar-logo" src="graphics/Hammerhead.png" alt="Project Hammerhead">
+        <span class="sidebar-brand-name">Hammerhead</span>
       </div>
-      <button id="menuBtn" aria-label="More">⋯</button>
+      <button type="button" class="sidebar-toggle" id="sidebarToggleBtn" aria-label="Collapse sidebar" aria-expanded="true" title="Collapse sidebar">
+        <span class="desktop-toggle-symbol" aria-hidden="true">‹</span>
+        <span class="desktop-expand-symbol" aria-hidden="true">›</span>
+        <span class="mobile-toggle-symbol" aria-hidden="true">☰</span>
+        <span class="mobile-close-symbol" aria-hidden="true">×</span>
+      </button>
     </div>
-  </header>
-  <main>
-    <section id="peopleView">
-      <div class="count" id="count"></div>
-      <div class="grid" id="list"></div>
-    </section>
-    <section id="calendarView" hidden>
-      <div class="calendar-toolbar">
-        <div class="view-nav" aria-label="Calendar views">
-          <button type="button" class="primary" id="weekViewBtn" aria-current="page">Week schedule</button>
-          <button type="button" id="detailsViewBtn">All meeting logs</button>
+    <nav class="sidebar-nav" aria-label="Main views">
+      <button type="button" class="sidebar-link active" id="homeViewBtn" aria-current="page" aria-label="Home" title="Home">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>
+        <span class="nav-label">Home</span>
+      </button>
+      <button type="button" class="sidebar-link" id="peopleViewBtn" aria-label="People" title="People">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20v-1a6 6 0 0 1 12 0v1zM16 5.2a3 3 0 0 1 0 5.6M18 14a5 5 0 0 1 3 4.6V20h-3"/></svg>
+        <span class="nav-label">People</span>
+      </button>
+      <button type="button" class="sidebar-link" id="calendarViewBtn" aria-label="Calendar" title="Calendar">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h2M14 14h2M8 17h2"/></svg>
+        <span class="nav-label">Calendar</span>
+      </button>
+      <button type="button" class="sidebar-link" id="progressViewBtn" aria-label="Progress" title="Progress">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V12h4v8M10 20V7h4v13M16 20V3h4v17M3 21h18"/></svg>
+        <span class="nav-label">Progress</span>
+      </button>
+    </nav>
+    <div class="sidebar-footer">
+      <button type="button" class="sidebar-link sidebar-menu" id="menuBtn" aria-label="More options" title="More options">
+        <span class="menu-icon" aria-hidden="true">⋯</span>
+        <span class="nav-label">Menu</span>
+      </button>
+      <span class="sidebar-menu-label">Account and data options</span>
+    </div>
+  </aside>
+  <div class="app-content">
+    <header>
+      <div class="bar">
+        <h1 id="pageTitle">Welcome</h1>
+        <div id="peopleControls" class="toolbar-group" hidden>
+          <input type="search" id="search" placeholder="Search names, tags, notes, logs…">
+          <select id="filterBy" aria-label="Filter"></select>
+          <select id="sortBy" aria-label="Sort">
+            <option value="name">Sort: Name</option>
+            <option value="updated">Sort: Recently updated</option>
+          </select>
+          <button type="button" class="primary" id="addBtn">+ Add person</button>
         </div>
-        <div id="weekControls" class="calendar-controls">
-          <button type="button" id="prevWeekBtn" aria-label="Previous week">‹</button>
-          <button type="button" id="todayWeekBtn">This week</button>
-          <button type="button" id="nextWeekBtn" aria-label="Next week">›</button>
-          <strong id="weekLabel"></strong>
-        </div>
-        <button type="button" class="primary" id="addMeetingBtn">+ Add meeting</button>
       </div>
-      <div id="weekSchedule"></div>
-      <div id="meetingLogDetails" hidden></div>
-    </section>
-  </main>
+    </header>
+    <main>
+      <section id="homeView" class="welcome-view">
+        <h2>Welcome to Project Hammerhead</h2>
+        <p>Use the sidebar to manage people, view the meeting calendar, or check progress.</p>
+      </section>
+      <section id="peopleView" hidden>
+        <div class="count" id="count"></div>
+        <div class="grid" id="list"></div>
+      </section>
+      <section id="calendarView" hidden>
+        <div class="calendar-toolbar">
+          <div class="view-nav" aria-label="Calendar views">
+            <button type="button" class="primary" id="weekViewBtn" aria-current="page">Week schedule</button>
+            <button type="button" id="detailsViewBtn">All meeting notes</button>
+          </div>
+          <div id="weekControls" class="calendar-controls">
+            <button type="button" id="prevWeekBtn" aria-label="Previous week">‹</button>
+            <button type="button" id="todayWeekBtn">This week</button>
+            <button type="button" id="nextWeekBtn" aria-label="Next week">›</button>
+            <strong id="weekLabel"></strong>
+          </div>
+          <button type="button" class="primary" id="addMeetingBtn">+ Add meeting</button>
+        </div>
+        <div id="weekSchedule"></div>
+        <div id="meetingNoteDetails" hidden></div>
+      </section>
+      <section id="progressView" class="progress-view" hidden></section>
+    </main>
+  </div>
 </div>
 
 <dialog id="menuDlg">
@@ -75,8 +116,8 @@
     <h2>Menu</h2>
     <small id="whoami"></small>
     <button type="button" id="exportBtn">Download people (CSV)</button>
-    <button type="button" id="exportMeetingsBtn">Download recurring meetings (CSV)</button>
-    <button type="button" id="exportLogsBtn">Download log entries (CSV)</button>
+    <button type="button" id="exportMeetingsBtn">Download meetings (CSV)</button>
+    <button type="button" id="exportLogsBtn">Download log entries and meeting notes (CSV)</button>
     <button type="button" id="importBtn">Import from CSV…</button>
     <input type="file" id="importFile" accept=".csv,text/csv" hidden>
     <button type="button" id="pwBtn">Change my password</button>
@@ -86,35 +127,45 @@
 </dialog>
 
 <dialog id="personDlg">
-  <form id="personForm">
+  <form id="personForm" class="person-form">
     <h2 id="dlgTitle">Add person</h2>
-    <label>Name <input type="text" name="name" required></label>
-    <label>Contact info <input type="text" name="contact" placeholder="Phone / email"></label>
-    <div class="tagbox">
-      <span class="lbl">Tags</span>
-      <div class="tagfield" id="tagField">
-        <span id="tagChips"></span>
-        <input type="text" id="tagInput" list="tagSuggestions" placeholder="Type a tag, press Enter" autocomplete="off">
+    <div class="person-form-layout">
+      <div class="person-form-left">
+        <label>Name <input type="text" name="name" required></label>
+        <label>Contact info <input type="text" name="contact" placeholder="Phone / email"></label>
+        <div class="tagbox">
+          <span class="lbl">Tags</span>
+          <div class="tagfield" id="tagField">
+            <span id="tagChips"></span>
+            <input type="text" id="tagInput" list="tagSuggestions" placeholder="Type a tag, press Enter" autocomplete="off">
+          </div>
+          <datalist id="tagSuggestions"></datalist>
+        </div>
+        <section class="logsec">
+          <div class="logsec-head">
+            <strong>Meetings</strong>
+            <button type="button" id="addPersonMeetingBtn">+ Add meeting</button>
+          </div>
+          <div id="personMeetings"></div>
+        </section>
       </div>
-      <datalist id="tagSuggestions"></datalist>
+      <div class="person-form-right">
+        <label>Notes <small>(background that doesn't change much)</small>
+          <textarea name="notes" class="short" placeholder="Interests, family context, ongoing prayer needs…"></textarea></label>
+        <div class="logsec">
+          <div class="logsec-head">
+            <strong>Logs</strong>
+            <button type="button" id="addLogBtn">+ Add entry</button>
+          </div>
+          <div id="logList"></div>
+          <div class="person-meeting-notes">
+            <strong>Meeting notes</strong>
+            <div id="meetingNoteList"></div>
+          </div>
+        </div>
+      </div>
     </div>
-    <section class="logsec">
-      <div class="logsec-head">
-        <strong>Recurring meetings</strong>
-        <button type="button" id="addPersonMeetingBtn">+ Add meeting</button>
-      </div>
-      <div id="personMeetings"></div>
-    </section>
-    <label>Notes <small>(background that doesn't change much)</small>
-      <textarea name="notes" class="short" placeholder="Interests, family context, ongoing prayer needs…"></textarea></label>
-    <div class="logsec">
-      <div class="logsec-head">
-        <strong>Log</strong>
-        <button type="button" id="addLogBtn">+ Add entry</button>
-      </div>
-      <div id="logList"></div>
-    </div>
-    <div class="actions">
+    <div class="actions person-form-actions">
       <button type="button" class="danger left" id="deleteBtn">Delete</button>
       <button type="button" id="cancelBtn">Cancel</button>
       <button type="submit" class="primary" id="savePersonBtn">Save entry</button>
@@ -124,7 +175,7 @@
 
 <dialog id="meetingDlg">
   <form id="meetingForm">
-    <h2 id="meetingDlgTitle">Add recurring meeting</h2>
+    <h2 id="meetingDlgTitle">Add meeting</h2>
     <input type="hidden" name="id">
     <div class="attendee-field">
       <label>Attendees</label>
@@ -134,8 +185,8 @@
     <label>Meeting name <small>(optional)</small>
       <input type="text" name="title" maxlength="120" placeholder="e.g. Coffee catch-up">
     </label>
-    <div class="two">
-      <label>Day <select name="meeting_day" id="meetingDay" required></select></label>
+    <div class="two" id="meetingDayTimeFields">
+      <label id="meetingDayField">Day <select name="meeting_day" id="meetingDay" required></select></label>
       <label>Time <input type="time" name="meeting_time" required></label>
     </div>
     <div class="two">
@@ -144,9 +195,10 @@
           <option value="Weekly">Every week</option>
           <option value="Every 2 weeks">Every 2 weeks</option>
           <option value="Monthly">Monthly</option>
+          <option value="One-time">One-time</option>
         </select>
       </label>
-      <label>Starts on <input type="date" name="start_date" required></label>
+      <label><span id="meetingDateLabel">Starts on</span> <input type="date" name="start_date" required></label>
     </div>
     <div class="actions">
       <button type="button" class="danger left" id="deleteMeetingBtn" hidden>Delete meeting</button>
@@ -159,27 +211,21 @@
 <dialog id="occurrenceDlg">
   <form id="occurrenceForm">
     <h2 id="occurrenceTitle">Meeting</h2>
-    <div id="occurrenceLogs"></div>
-    <label>Add a log for this meeting
-      <textarea name="body" required placeholder="Add notes about this meeting…"></textarea>
-    </label>
-    <div class="actions">
-      <button type="button" id="cancelOccurrenceBtn">Close</button>
-      <button type="submit" class="primary" id="saveOccurrenceBtn">Add log</button>
+    <div class="occurrence-attendees">
+      <strong>Attendees</strong>
+      <span id="occurrenceAttendees"></span>
     </div>
-  </form>
-</dialog>
-
-<dialog id="meetingLogEditDlg">
-  <form id="meetingLogEditForm">
-    <h2>Edit meeting log</h2>
-    <label>Log entry
-      <textarea name="body" required placeholder="Meeting notes…"></textarea>
+    <label>Notes for this meeting date
+      <textarea name="body" placeholder="Add or edit this date’s meeting note…"></textarea>
     </label>
+    <small>Each meeting date has one editable note. Clear the text and save to remove it.</small>
     <div class="actions">
-      <button type="button" class="danger left" id="deleteMeetingLogBtn">Delete log</button>
-      <button type="button" id="cancelMeetingLogEditBtn">Cancel</button>
-      <button type="submit" class="primary" id="saveMeetingLogBtn">Save log</button>
+      <button type="button" class="danger left" id="deleteOccurrenceMeetingBtn">Delete meeting</button>
+      <button type="button" id="editOccurrenceMeetingBtn">Edit meeting details</button>
+      <button type="button" id="cancelOccurrenceDateBtn">Cancel this date</button>
+      <button type="button" id="restoreOccurrenceDateBtn" hidden>Restore date</button>
+      <button type="button" id="cancelOccurrenceBtn">Close</button>
+      <button type="submit" class="primary" id="saveOccurrenceBtn">Save note</button>
     </div>
   </form>
 </dialog>
