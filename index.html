@@ -126,7 +126,11 @@
   <form id="meetingForm">
     <h2 id="meetingDlgTitle">Add recurring meeting</h2>
     <input type="hidden" name="id">
-    <label>Person <select name="person_id" id="meetingPerson" required></select></label>
+    <div class="attendee-field">
+      <label>Attendees</label>
+      <small>Select one or more people for this meeting.</small>
+      <div id="meetingAttendees" class="attendee-options" role="group" aria-label="Meeting attendees"></div>
+    </div>
     <label>Meeting name <small>(optional)</small>
       <input type="text" name="title" maxlength="120" placeholder="e.g. Coffee catch-up">
     </label>
@@ -162,6 +166,20 @@
     <div class="actions">
       <button type="button" id="cancelOccurrenceBtn">Close</button>
       <button type="submit" class="primary" id="saveOccurrenceBtn">Add log</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="meetingLogEditDlg">
+  <form id="meetingLogEditForm">
+    <h2>Edit meeting log</h2>
+    <label>Log entry
+      <textarea name="body" required placeholder="Meeting notes…"></textarea>
+    </label>
+    <div class="actions">
+      <button type="button" class="danger left" id="deleteMeetingLogBtn">Delete log</button>
+      <button type="button" id="cancelMeetingLogEditBtn">Cancel</button>
+      <button type="submit" class="primary" id="saveMeetingLogBtn">Save log</button>
     </div>
   </form>
 </dialog>

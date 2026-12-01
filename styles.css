@@ -49,7 +49,7 @@ header {
 }
 
 .bar {
-  max-width: 960px;
+  max-width: 1440px;
   margin: 0 auto;
   display: flex;
   flex-wrap: wrap;
@@ -118,7 +118,7 @@ button:disabled {
 }
 
 main {
-  max-width: 960px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: 16px;
 }
@@ -471,13 +471,13 @@ small {
 
 .week-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: clamp(8px, 1vw, 14px);
 }
 
 .calendar-day {
   min-width: 0;
-  padding: 10px;
+  padding: clamp(10px, 1vw, 16px);
   background: var(--card);
   border: 1px solid var(--line);
   border-radius: 10px;
@@ -485,7 +485,7 @@ small {
 
 .calendar-day h2 {
   margin: 0 0 10px;
-  font-size: 0.95rem;
+  font-size: clamp(0.95rem, 1vw, 1.1rem);
 }
 
 .calendar-day h2 span {
@@ -505,18 +505,32 @@ small {
 .calendar-event-open {
   display: grid;
   width: 100%;
-  padding: 8px;
+  gap: 2px;
+  padding: clamp(8px, 1vw, 12px);
   border: 0;
   border-radius: 0;
   text-align: left;
+  font-size: clamp(0.95rem, 1vw, 1.05rem);
 }
 
 .calendar-event-open span {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
+  line-height: 1.35;
 }
 
 .calendar-event-open small {
   margin-top: 3px;
+}
+
+.calendar-edit {
+  width: 100%;
+  padding: 4px 8px;
+  color: var(--accent);
+  background: var(--card);
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  font-size: 0.8rem;
 }
 
 .calendar-cancel {
@@ -563,9 +577,52 @@ small {
   color: var(--muted);
 }
 
+.cancelled-event-actions,
+.meeting-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .person-meeting > div {
   display: grid;
   gap: 2px;
+}
+
+.attendee-field {
+  display: grid;
+  gap: 6px;
+}
+
+.attendee-field > label {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.attendee-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  max-height: 180px;
+  overflow-y: auto;
+  padding: 8px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.attendee-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.attendee-option input {
+  width: auto;
+  margin: 0;
 }
 
 .meeting-log-card {
@@ -585,17 +642,7 @@ small {
   overflow-y: auto;
 }
 
-@media (max-width: 900px) {
-  .week-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 600px) {
-  .week-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
   .calendar-toolbar {
     align-items: stretch;
   }
@@ -606,11 +653,5 @@ small {
 
   .calendar-controls strong {
     min-width: auto;
-  }
-}
-
-@media (max-width: 420px) {
-  .week-grid {
-    grid-template-columns: 1fr;
   }
 }
