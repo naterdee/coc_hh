@@ -70,13 +70,25 @@
       <div class="bar">
         <h1 id="pageTitle">Welcome</h1>
         <div id="peopleControls" class="toolbar-group" hidden>
-          <input type="search" id="search" placeholder="Search names, tags, notes, logs…">
-          <select id="filterBy" aria-label="Filter"></select>
-          <select id="sortBy" aria-label="Sort">
-            <option value="name">Sort: Name</option>
-            <option value="updated">Sort: Recently updated</option>
-          </select>
-          <button type="button" class="primary" id="addBtn">+ Add person</button>
+          <div class="people-search-row">
+            <input type="search" id="search" placeholder="Search names, tags, notes, logs…">
+            <button type="button" class="primary" id="addBtn" aria-label="Add person" title="Add person">
+              <span class="desktop-action-label">+ Add person</span>
+              <span class="mobile-action-label" aria-hidden="true">+</span>
+            </button>
+          </div>
+          <div id="peopleFilterRow" class="people-filter-row">
+            <select id="filterBy" aria-label="People filter"></select>
+            <select id="sortBy" aria-label="Sort people">
+              <option value="name">Name A–Z</option>
+              <option value="name-desc">Name Z–A</option>
+              <option value="updated">Recently updated</option>
+            </select>
+          </div>
+        </div>
+        <div id="calendarViewControls" class="view-nav" aria-label="Calendar views" hidden>
+          <button type="button" class="primary" id="weekViewBtn" aria-current="page">Week schedule</button>
+          <button type="button" id="detailsViewBtn">All meeting notes</button>
         </div>
       </div>
     </header>
@@ -91,22 +103,40 @@
       </section>
       <section id="calendarView" hidden>
         <div class="calendar-toolbar">
-          <div class="view-nav" aria-label="Calendar views">
-            <button type="button" class="primary" id="weekViewBtn" aria-current="page">Week schedule</button>
-            <button type="button" id="detailsViewBtn">All meeting notes</button>
-          </div>
           <div id="weekControls" class="calendar-controls">
             <button type="button" id="prevWeekBtn" aria-label="Previous week">‹</button>
             <button type="button" id="todayWeekBtn">This week</button>
             <button type="button" id="nextWeekBtn" aria-label="Next week">›</button>
             <strong id="weekLabel"></strong>
           </div>
-          <button type="button" class="primary" id="addMeetingBtn">+ Add meeting</button>
+          <button type="button" class="primary" id="addMeetingBtn" aria-label="Add meeting" title="Add meeting">
+            <span class="desktop-action-label">+ Add meeting</span>
+            <span class="mobile-action-label" aria-hidden="true">+</span>
+          </button>
         </div>
         <div id="weekSchedule"></div>
         <div id="meetingNoteDetails" hidden></div>
       </section>
-      <section id="progressView" class="progress-view" hidden></section>
+      <section id="progressView" class="progress-view" hidden>
+        <svg class="progress-flower" viewBox="0 0 220 300" role="img" aria-labelledby="progressFlowerTitle">
+          <title id="progressFlowerTitle">Flower illustration</title>
+          <path d="M110 128c-3 40 4 82 10 140" fill="none" stroke="#347a43" stroke-width="12" stroke-linecap="round"/>
+          <path d="M116 214c-31-34-54-25-57-14 3 28 31 44 61 34M118 237c25-37 49-31 55-20-4 28-28 44-52 40" fill="#70b85d" stroke="#347a43" stroke-width="4" stroke-linejoin="round"/>
+          <g fill="#f3a4c4" stroke="#a94f78" stroke-width="3">
+            <ellipse cx="110" cy="55" rx="19" ry="31"/>
+            <ellipse cx="145" cy="70" rx="19" ry="31" transform="rotate(45 145 70)"/>
+            <ellipse cx="160" cy="105" rx="19" ry="31" transform="rotate(90 160 105)"/>
+            <ellipse cx="145" cy="140" rx="19" ry="31" transform="rotate(135 145 140)"/>
+            <ellipse cx="110" cy="155" rx="19" ry="31"/>
+            <ellipse cx="75" cy="140" rx="19" ry="31" transform="rotate(45 75 140)"/>
+            <ellipse cx="60" cy="105" rx="19" ry="31" transform="rotate(90 60 105)"/>
+            <ellipse cx="75" cy="70" rx="19" ry="31" transform="rotate(135 75 70)"/>
+          </g>
+          <circle cx="110" cy="105" r="26" fill="#f6ca52" stroke="#a77618" stroke-width="4"/>
+          <circle cx="101" cy="98" r="3" fill="#fff2b0"/>
+          <circle cx="118" cy="110" r="3" fill="#fff2b0"/>
+        </svg>
+      </section>
     </main>
   </div>
 </div>

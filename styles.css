@@ -275,7 +275,16 @@ h1 {
 }
 
 .progress-view {
+  display: flex;
   min-height: 60vh;
+  align-items: center;
+  justify-content: center;
+}
+
+.progress-flower {
+  display: block;
+  width: clamp(140px, 30vw, 240px);
+  height: auto;
 }
 
 input,
@@ -730,6 +739,26 @@ small {
   min-width: 180px;
 }
 
+.people-search-row,
+.people-filter-row {
+  display: contents;
+}
+
+.people-filter-row #filterBy {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+
+.people-filter-row #sortBy {
+  flex: 0 1 auto;
+  width: auto;
+}
+
+.mobile-action-label {
+  display: none;
+}
+
 .calendar-toolbar {
   justify-content: space-between;
   margin-bottom: 16px;
@@ -1125,5 +1154,85 @@ small {
 
   .app-content header {
     position: relative;
+    padding: 8px 12px;
+  }
+
+  .bar {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .bar h1 {
+    flex: 0 0 auto;
+    align-self: flex-start;
+    margin: 0;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+
+  .toolbar-group {
+    align-self: stretch;
+    flex: 1 1 0;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .people-search-row,
+  .people-filter-row {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 6px;
+  }
+
+  .toolbar-group #search {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  #addBtn,
+  #addMeetingBtn {
+    flex: 0 0 36px;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 1.2rem;
+  }
+
+  .desktop-action-label {
+    display: none;
+  }
+
+  .mobile-action-label {
+    display: inline;
+  }
+
+  #calendarViewControls {
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
+    min-width: 0;
+    gap: 4px;
+  }
+
+  #calendarViewControls button {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 6px 5px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .people-filter-row {
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+  }
+
+  .people-filter-row #sortBy {
+    max-width: 48%;
+    padding: 6px 22px 6px 8px;
+    font-size: 0.8rem;
   }
 }

@@ -455,7 +455,7 @@
     const sel = $('filterBy');
     const prev = sel.value;
     const tags = allTags();
-    sel.innerHTML = '<option value="">All people</option>' +
+    sel.innerHTML = '<option value="">All People</option>' +
       '<option value="meeting">Has a meeting</option>' +
       '<option value="nomeeting">No meetings</option>' +
       (tags.length ? '<optgroup label="Tags">' + tags.map((t) => `<option value="tag:${esc(t)}">${esc(t)}</option>`).join('') + '</optgroup>' : '');
@@ -483,7 +483,8 @@
     const list = people.filter((p) => matches(p, q) && passesFilter(p, f));
     list.sort((a, b) => {
       if (sort === 'updated') return String(b.updated_at || '').localeCompare(String(a.updated_at || ''));
-      return a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      const byName = a.name.localeCompare(b.name, undefined, { sensitivity: 'base' });
+      return sort === 'name-desc' ? -byName : byName;
     });
 
     $('count').textContent = `${list.length} of ${people.length} ${people.length === 1 ? 'person' : 'people'}`;
@@ -586,6 +587,7 @@
     $('weekSchedule').hidden = !isWeek;
     $('weekControls').hidden = !isWeek;
     $('meetingNoteDetails').hidden = isWeek;
+    $('addMeetingBtn').hidden = !isWeek;
     $('weekViewBtn').classList.toggle('primary', isWeek);
     $('detailsViewBtn').classList.toggle('primary', !isWeek);
     $('weekViewBtn').setAttribute('aria-current', isWeek ? 'page' : 'false');
@@ -603,6 +605,8 @@
     });
     $('pageTitle').textContent = titles[view];
     $('peopleControls').hidden = view !== 'people';
+    $('peopleFilterRow').hidden = view !== 'people';
+    $('calendarViewControls').hidden = view !== 'calendar';
   }
 
   function setSidebarCollapsed(collapsed) {
